@@ -1,6 +1,12 @@
 import streamlit as st
 from groq import Groq
 import json
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
+from reportlab.lib.units import mm
+import io
 
 st.set_page_config(
     page_title="AI Flashcard Generator",
@@ -27,11 +33,6 @@ st.markdown("""
     }
     
     p { color: #888; text-align: center; }
-    
-    .card-container {
-        perspective: 1000px;
-        margin: 15px 0;
-    }
     
     .flashcard {
         background: linear-gradient(135deg, #1e1e2e, #2a2a3e);
@@ -136,6 +137,32 @@ st.divider()
 api_key = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=api_key)
 
+def generate_pdf(flashcards, topic):
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4,
+                           rightMargin=20*mm, leftMargin=20*mm,
+                           topMargin=20*mm, bottomMargin=20*mm)
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'],
+                                fontSize=18, textColor=colors.HexColor('#00d4ff'),
+                                spaceAfter=10)
+    question_style = ParagraphStyle('Question', parent=styles['Normal'],
+                                   fontSize=11, textColor=colors.black,
+                                   spaceAfter=4, fontName='Helvetica-Bold')
+    answer_style = ParagraphStyle('Answer', parent=styles['Normal'],
+                                 fontSize=10, textColor=colors.HexColor('#2d8a2d'),
+                                 spaceAfter=8)
+    story = []
+    story.append(Paragraph(f"Flashcards: {topic}", title_style))
+    story.append(Spacer(1, 6*mm))
+    for i, card in enumerate(flashcards):
+        story.append(Paragraph(f"Q{i+1}: {card['question']}", question_style))
+        story.append(Paragraph(f"A: {card['answer']}", answer_style))
+        story.append(Spacer(1, 3*mm))
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
+
 col1, col2 = st.columns([3, 1])
 with col1:
     topic = st.text_input("📚 Enter a topic:", placeholder="e.g. Python Functions, Machine Learning, Newton's Laws")
@@ -235,5 +262,14 @@ if "flashcards" in st.session_state:
             """, unsafe_allow_html=True)
 
         st.divider()
+
+    pdf = generate_pdf(st.session_state.flashcards, st.session_state.topic)
+    st.download_button(
+        label="📥 Download Flashcards as PDF",
+        data=pdf,
+        file_name=f"{st.session_state.topic}_flashcards.pdf",
+        mime="application/pdf",
+        use_container_width=True
+    )
 
 st.markdown("<p style='margin-top:20px'>Built by Rohit • Powered by Groq + Llama 3</p>", unsafe_allow_html=True)
