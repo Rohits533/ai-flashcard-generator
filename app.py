@@ -10,45 +10,127 @@ st.set_page_config(
 
 st.markdown("""
     <style>
-    .stApp { background-color: #0f1117; }
-    h1 { color: #00d4ff; text-align: center; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    .stApp { 
+        background: linear-gradient(135deg, #0f1117 0%, #1a1a2e 50%, #16213e 100%);
+        font-family: 'Inter', sans-serif;
+    }
+    
+    h1 { 
+        background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-align: center;
+        font-size: 2.5em !important;
+        font-weight: 700 !important;
+    }
+    
     p { color: #888; text-align: center; }
     
+    .card-container {
+        perspective: 1000px;
+        margin: 15px 0;
+    }
+    
     .flashcard {
-        background-color: #1e1e2e;
-        border-radius: 16px;
-        padding: 30px;
-        margin: 10px 0;
-        border: 1px solid #00d4ff;
-        cursor: pointer;
-        min-height: 150px;
+        background: linear-gradient(135deg, #1e1e2e, #2a2a3e);
+        border-radius: 20px;
+        padding: 35px;
+        margin: 8px 0;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: 160px;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         text-align: center;
+        box-shadow: 0 8px 32px rgba(0, 212, 255, 0.1);
+        transition: all 0.3s ease;
+        animation: slideIn 0.5s ease forwards;
     }
-    .flashcard-question {
-        color: #00d4ff;
-        font-size: 16px;
-        font-weight: bold;
-        margin-bottom: 10px;
+    
+    .flashcard:hover {
+        border-color: rgba(0, 212, 255, 0.8);
+        box-shadow: 0 12px 40px rgba(0, 212, 255, 0.2);
+        transform: translateY(-3px);
     }
+    
     .flashcard-answer {
-        color: #a6e3a1;
-        font-size: 14px;
-        margin-top: 10px;
+        background: linear-gradient(135deg, #1e2e1e, #2a3e2a);
+        border-radius: 20px;
+        padding: 35px;
+        margin: 8px 0;
+        border: 1px solid rgba(166, 227, 161, 0.4);
+        min-height: 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        box-shadow: 0 8px 32px rgba(166, 227, 161, 0.1);
+        animation: fadeIn 0.4s ease forwards;
     }
+    
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    
     .card-number {
-        color: #888;
-        font-size: 12px;
-        margin-bottom: 8px;
+        color: #00d4ff;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+    }
+    
+    .question-text {
+        color: #ffffff;
+        font-size: 17px;
+        font-weight: 500;
+        line-height: 1.6;
+    }
+    
+    .answer-text {
+        color: #a6e3a1;
+        font-size: 15px;
+        font-weight: 400;
+        line-height: 1.6;
+    }
+    
+    .progress-bar {
+        background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+        height: 4px;
+        border-radius: 2px;
+        margin: 10px 0;
+    }
+    
+    .stats-box {
+        background: linear-gradient(135deg, #1e1e2e, #2a2a3e);
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        text-align: center;
+        margin: 10px 0;
+    }
+    
+    .stButton button {
+        border-radius: 12px !important;
+        font-weight: 500 !important;
+        transition: all 0.3s ease !important;
     }
     </style>
 """, unsafe_allow_html=True)
 
 st.markdown("<h1>🃏 AI Flashcard Generator</h1>", unsafe_allow_html=True)
-st.markdown("<p>Enter any topic — AI generates flashcards for quick study</p>", unsafe_allow_html=True)
+st.markdown("<p style='font-size:16px'>Enter any topic — AI generates beautiful flashcards for quick study</p>", unsafe_allow_html=True)
 st.divider()
 
 api_key = st.secrets["GROQ_API_KEY"]
@@ -56,13 +138,13 @@ client = Groq(api_key=api_key)
 
 col1, col2 = st.columns([3, 1])
 with col1:
-    topic = st.text_input("Enter a topic:", placeholder="e.g. Python Functions, Machine Learning, Newton's Laws")
+    topic = st.text_input("📚 Enter a topic:", placeholder="e.g. Python Functions, Machine Learning, Newton's Laws")
 with col2:
     num_cards = st.selectbox("Cards:", [5, 10, 15])
 
 if st.button("🎴 Generate Flashcards", use_container_width=True):
     if topic:
-        with st.spinner("Generating flashcards..."):
+        with st.spinner("✨ Creating your flashcards..."):
             prompt = f"""Generate {num_cards} flashcards about "{topic}".
 
 Return ONLY a JSON array with no extra text, no markdown, no backticks.
@@ -89,33 +171,69 @@ Make questions clear and answers concise (1-2 sentences max)."""
                 flashcards = json.loads(raw)
                 st.session_state.flashcards = flashcards
                 st.session_state.revealed = [False] * len(flashcards)
+                st.session_state.topic = topic
             except:
                 st.error("Error generating flashcards. Please try again!")
     else:
         st.warning("Please enter a topic first!")
 
 if "flashcards" in st.session_state:
-    st.markdown(f"### 🃏 {len(st.session_state.flashcards)} Flashcards")
-    st.markdown("<p>Click 'Reveal Answer' to see the answer!</p>", unsafe_allow_html=True)
+    total = len(st.session_state.flashcards)
+    revealed_count = sum(st.session_state.revealed)
+
+    st.markdown(f"""
+    <div class="stats-box">
+        <p style="color:#00d4ff; font-size:18px; font-weight:600; margin:0">
+            🃏 {total} Flashcards • Topic: {st.session_state.topic}
+        </p>
+        <p style="color:#888; font-size:13px; margin:5px 0 10px">
+            {revealed_count} of {total} revealed
+        </p>
+        <div style="background:#2a2a3e; border-radius:4px; height:6px;">
+            <div class="progress-bar" style="width:{int(revealed_count/total*100)}%"></div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.divider()
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("👁️ Reveal All", use_container_width=True):
+            st.session_state.revealed = [True] * total
+            st.rerun()
+    with col2:
+        if st.button("🔄 Hide All", use_container_width=True):
+            st.session_state.revealed = [False] * total
+            st.rerun()
+
     st.divider()
 
     for i, card in enumerate(st.session_state.flashcards):
         st.markdown(f"""
         <div class="flashcard">
-            <div class="card-number">Card {i+1} of {len(st.session_state.flashcards)}</div>
-            <div class="flashcard-question">❓ {card['question']}</div>
+            <div class="card-number">Card {i+1} of {total}</div>
+            <div class="question-text">❓ {card['question']}</div>
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button(f"👁️ Reveal Answer", key=f"reveal_{i}"):
-            st.session_state.revealed[i] = not st.session_state.revealed[i]
+        col1, col2 = st.columns([1, 1])
+        with col1:
+            if st.button(
+                "👁️ Reveal" if not st.session_state.revealed[i] else "🙈 Hide",
+                key=f"reveal_{i}",
+                use_container_width=True
+            ):
+                st.session_state.revealed[i] = not st.session_state.revealed[i]
+                st.rerun()
 
         if st.session_state.revealed[i]:
             st.markdown(f"""
-            <div class="flashcard" style="border-color: #a6e3a1;">
-                <div class="flashcard-answer">✅ {card['answer']}</div>
+            <div class="flashcard-answer">
+                <div class="answer-text">✅ {card['answer']}</div>
             </div>
             """, unsafe_allow_html=True)
+
         st.divider()
 
-st.markdown("<p>Built by Rohit • Powered by Groq + Llama 3</p>", unsafe_allow_html=True)
+st.markdown("<p style='margin-top:20px'>Built by Rohit • Powered by Groq + Llama 3</p>", unsafe_allow_html=True)
